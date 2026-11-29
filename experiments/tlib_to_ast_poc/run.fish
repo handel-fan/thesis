@@ -52,7 +52,7 @@ end
 
 cd "$thesis_root"; or exit 1
 
-echo "Starting direct Lean-to-MLIR POC"
+echo "Starting TensorLib-to-AST POC (currently emitting StableHLO)"
 echo "Logs: $log_directory"
 
 # WHAT IS LAKE DOING HERE?

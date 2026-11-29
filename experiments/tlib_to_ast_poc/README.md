@@ -87,7 +87,7 @@ Unix `env` command, and there is no `lake env env` in this project.
 From any folder, in Fish:
 
 ```fish
-fish /Users/handelmac/handelmac_house/uml_handel/thesis/experiments/tlib_to_mlir_direct_poc/run.fish
+fish /Users/handelmac/handelmac_house/uml_handel/thesis/experiments/tlib_to_ast_poc/run.fish
 ```
 
 You should see `[1/3]`, `[2/3]`, `[3/3]`, `TENSORLIB_OK`, then `SUCCESS`.
@@ -108,7 +108,7 @@ copies the combined report with `pbcopy` so you can paste it into ChatGPT.
 To copy the newest run's logs manually:
 
 ```fish
-fish /Users/handelmac/handelmac_house/uml_handel/thesis/experiments/tlib_to_mlir_direct_poc/copy_diagnostics.fish
+fish /Users/handelmac/handelmac_house/uml_handel/thesis/experiments/tlib_to_ast_poc/copy_diagnostics.fish
 ```
 
 ## Current POC limitation

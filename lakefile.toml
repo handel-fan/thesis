@@ -1,0 +1,5 @@
+name = "thesis-test-runner"
+
+[[require]]
+name = "TensorLib"
+path = "external/TensorLib"

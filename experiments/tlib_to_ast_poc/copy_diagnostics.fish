@@ -40,7 +40,7 @@ set -l diagnostic_file "$log_directory/diagnostics.txt"
 # - tool versions (useful for Lean API/version differences), and
 # - every log that exists for this run.
 begin
-    echo "DIRECT POC DIAGNOSTICS"
+    echo "TENSORLIB-TO-AST POC DIAGNOSTICS"
     echo "Log directory: $log_directory"
     echo "Current directory: "(pwd)
     echo
