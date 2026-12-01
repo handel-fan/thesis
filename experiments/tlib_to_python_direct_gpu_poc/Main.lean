@@ -41,6 +41,14 @@ def taggedMatmul (left right : TensorLib.Tensor) : TensorLib.Tensor :=
   let c := tensorTag 2 2 TensorLib.Dtype.float32 product
   c
 
+-- Export the actual TensorLib tensor contents; shapes/dtypes come from LCNF.
+private partial def treeJson (tree : TensorLib.Tensor.Format.Tree Float32) : Lean.Json :=
+  match tree with
+  | TensorLib.Tensor.Format.Tree.root values =>
+    Lean.toJson (values.map Float32.toFloat)
+  | TensorLib.Tensor.Format.Tree.node children =>
+    Lean.Json.arr (children.map treeJson).toArray
+
 def main : IO Unit := do
   let flatLeftTensor : TensorLib.Tensor := TensorLib.Tensor.ofFloat32List! [1, 2, 3, 4]
   let left : TensorLib.Tensor := TensorLib.Tensor.reshape! flatLeftTensor (TensorLib.Shape.mk [2, 2])
@@ -55,3 +63,12 @@ def main : IO Unit := do
   if actual != expected then
     throw (IO.userError "incorrect TensorLib matmul result")
   IO.println "TENSORLIB_OK"
+  let data := Lean.Json.mkObj [
+    ("inputs", Lean.Json.arr #[
+      treeJson (TensorLib.Tensor.toFloat32Tree! left),
+      treeJson (TensorLib.Tensor.toFloat32Tree! right)
+    ]),
+    ("expected", treeJson actual)
+  ]
+  IO.FS.writeFile "../../experiments/tlib_to_python_direct_gpu_poc/artifacts/tensors.json"
+    (Lean.Json.compress data)

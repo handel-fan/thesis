@@ -1,0 +1,4 @@
+/artifacts/
+*.olean
+*.ilean
+__pycache__/
