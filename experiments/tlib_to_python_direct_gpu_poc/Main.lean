@@ -45,9 +45,9 @@ def taggedMatmul (left right : TensorLib.Tensor) : TensorLib.Tensor :=
 private partial def treeJson (tree : TensorLib.Tensor.Format.Tree Float32) : Lean.Json :=
   match tree with
   | TensorLib.Tensor.Format.Tree.root values =>
-    Lean.toJson (values.map Float32.toFloat)
+    Lean.toJson (List.map Float32.toFloat values)
   | TensorLib.Tensor.Format.Tree.node children =>
-    Lean.Json.arr (children.map treeJson).toArray
+    Lean.Json.arr (List.toArray (List.map treeJson children))
 
 def main : IO Unit := do
   let flatLeftTensor : TensorLib.Tensor := TensorLib.Tensor.ofFloat32List! [1, 2, 3, 4]
