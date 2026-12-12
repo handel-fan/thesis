@@ -1,61 +1,85 @@
-"""Compile all 33 StableHLO programs into CUDA executable modules."""
+"""Compile StableHLO programs into CUDA-targeted IREE executable modules."""
 
 import subprocess
+
 from pathlib import Path
+from typing import Final
 
 from iree.compiler.tools.binaries import find_tool
 
-ROOT = Path(__file__).resolve().parent
-ARTIFACTS = ROOT / "artifacts"
-REPORTS = ROOT / "reports" / "gpu_compilation"
+ROOT: Final[Path] = Path(__file__).resolve().parent
+ARTIFACTS: Final[Path] = ROOT / "artifacts"
+REPORTS: Final[Path] = ROOT / "reports" / "gpu_compilation"
+
+EXPECTED_PROGRAM_COUNT: Final[int] = 33
+CUDA_TARGET: Final[str] = "sm_86"
 
 
-def main():
+def compile_program(
+    compiler: str,
+    program: Path,
+) -> None:
+    """Compile one StableHLO program and persist compiler diagnostics."""
+
+    feature: str = program.parent.name
+    binary: Path = program.parent / "model.vmfb"
+    log: Path = REPORTS / f"{feature}.log"
+
+    command: list[str] = [
+        compiler,
+        "--iree-input-type=stablehlo",
+        "--iree-hal-target-device=cuda",
+        f"--iree-cuda-target={CUDA_TARGET}",
+        str(program),
+        "-o",
+        str(binary),
+    ]
+
+    process: subprocess.CompletedProcess[str] = subprocess.run(
+        command,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+    )
+
+    log.write_text(process.stdout)
+
+    if process.returncode != 0:
+        print(process.stdout)
+        raise RuntimeError(f"Compilation failed: {feature}")
+
+    if not binary.is_file():
+        raise RuntimeError(f"Missing GPU binary: {feature}")
+
+    print(f"PASS: {feature}", flush=True)
+
+
+def main() -> None:
+    """Discover and compile all 33 StableHLO feature programs."""
+
     REPORTS.mkdir(parents=True, exist_ok=True)
 
-    programs = sorted(ARTIFACTS.glob("*/stablehlo.mlir"))
+    programs: list[Path] = sorted(
+        ARTIFACTS.glob("*/stablehlo.mlir")
+    )
 
-    if len(programs) != 33:
+    if len(programs) != EXPECTED_PROGRAM_COUNT:
         raise RuntimeError(
-            f"Expected 33 StableHLO programs, found {len(programs)}"
+            f"Expected {EXPECTED_PROGRAM_COUNT} StableHLO programs, "
+            f"found {len(programs)}"
         )
 
-    compiler = find_tool("iree-compile")
+    compiler: str = find_tool("iree-compile")
+
+    program: Path
 
     for program in programs:
-        feature = program.parent.name
-        binary = program.parent / "model.vmfb"
-        log = REPORTS / f"{feature}.log"
+        compile_program(compiler, program)
 
-        command = [
-            compiler,
-            "--iree-input-type=stablehlo",
-            "--iree-hal-target-device=cuda",
-            "--iree-cuda-target=sm_86",
-            str(program),
-            "-o",
-            str(binary),
-        ]
-
-        process = subprocess.run(
-            command,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT,
-            text=True,
-        )
-
-        log.write_text(process.stdout)
-
-        if process.returncode != 0:
-            print(process.stdout)
-            raise RuntimeError(f"Compilation failed: {feature}")
-
-        if not binary.is_file():
-            raise RuntimeError(f"Missing GPU binary: {feature}")
-
-        print(f"PASS: {feature}", flush=True)
-
-    print("PASS: 33/33 CUDA compilations")
+    print(
+        f"PASS: {len(programs)}/{EXPECTED_PROGRAM_COUNT} "
+        "CUDA compilations"
+    )
 
 
 if __name__ == "__main__":
