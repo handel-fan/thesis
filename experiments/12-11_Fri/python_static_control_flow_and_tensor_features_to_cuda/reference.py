@@ -10,6 +10,7 @@ OUT: Path = Path(sys.argv[2])
 
 sys.path.insert(0, str(SOURCE))
 from features import TESTS
+from tests.test_cases import make_test_cases
 
 TensorResult = Tensor | tuple[Tensor, ...]
 
@@ -19,17 +20,8 @@ def normalize(result: TensorResult) -> tuple[Tensor, ...]:
 
 
 def main() -> None:
-    x: Tensor = torch.tensor(
-        [[1., -2.], [3., 4.]], dtype=torch.float32
-    )
-    y: Tensor = torch.tensor(
-        [[2., 1.], [-1., 2.]], dtype=torch.float32
-    )
-
-    cases: list[tuple[Tensor, Tensor]] = [
-        (x, y),
-        (x + 1, y - 0.5),
-    ]
+    OUT.mkdir(parents=True, exist_ok=True)
+    cases = make_test_cases()
 
     for index, function in enumerate(TESTS, 1):
         name: str = f"{index:02d}_{function.__name__}"

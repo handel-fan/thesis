@@ -16,6 +16,8 @@ from torch_mlir.compiler_utils import (
     lower_mlir_module,
 )
 
+from tests.test_cases import TensorInputs, make_test_cases
+
 from features import (
     TESTS,
     UnaryOperation,
@@ -44,7 +46,6 @@ TestOutcome = Literal[
 ]
 
 FeatureFunction = UnaryOperation | BinaryOperation
-TensorInputs = tuple[Tensor, Tensor]
 
 
 class TestResult(TypedDict):
@@ -113,20 +114,12 @@ def run_test(index: int) -> int:
 
         print(f"{stage}: {result}", flush=True)
 
-    x: Tensor = torch.tensor([
-        [1.0, -2.0],
-        [3.0, 4.0],
-    ], dtype=torch.float32)
-
-    y: Tensor = torch.tensor([
-        [2.0, 1.0],
-        [-1.0, 2.0],
-    ], dtype=torch.float32)
-
     model: Model = Model(function).eval()
 
-    inputs: TensorInputs = (x, y)
-    alternate_inputs: TensorInputs = (x + 1, y - 0.5)
+    inputs: TensorInputs
+    alternate_inputs: TensorInputs
+
+    inputs, alternate_inputs = make_test_cases()
 
     stage: CompilationStage = "PYTORCH_EXECUTION"
 
