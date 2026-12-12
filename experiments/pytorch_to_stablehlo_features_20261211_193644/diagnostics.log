@@ -1,0 +1,176 @@
+=== EXPERIMENT DIRECTORY ===
+/home/handel/handel_house/uml_handel/thesis/experiments/pytorch_to_stablehlo_features_20261211_193644
+=== EXISTING ENVIRONMENT ===
+Python 3.13.5
+Name: torch
+Version: 2.9.1
+Summary: Tensors and Dynamic neural networks in Python with strong GPU acceleration
+Home-page: https://pytorch.org
+Author: 
+Author-email: PyTorch Team <packages@pytorch.org>
+License: BSD-3-Clause
+Location: /home/handel/anaconda3/lib/python3.13/site-packages
+Requires: filelock, fsspec, jinja2, networkx, nvidia-cublas-cu12, nvidia-cuda-cupti-cu12, nvidia-cuda-nvrtc-cu12, nvidia-cuda-runtime-cu12, nvidia-cudnn-cu12, nvidia-cufft-cu12, nvidia-cufile-cu12, nvidia-curand-cu12, nvidia-cusolver-cu12, nvidia-cusparse-cu12, nvidia-cusparselt-cu12, nvidia-nccl-cu12, nvidia-nvjitlink-cu12, nvidia-nvshmem-cu12, nvidia-nvtx-cu12, setuptools, sympy, triton, typing-extensions
+Required-by: torchvision
+---
+Name: torch-mlir
+Version: 20261101
+Summary: First-class interop between PyTorch and MLIR
+Home-page: 
+Author: Sean Silva
+Author-email: silvasean@google.com
+License: 
+Location: /home/handel/handel_house/uml_handel/thesis/experiments/old/python_ast_to_stablehlo_gpu_poc/.venv/lib/python3.13/site-packages
+Requires: numpy, packaging
+Required-by: 
+No broken requirements found.
+=== VALIDATING PYTHON SYNTAX ===
+=== VERIFYING EXISTING TORCH-MLIR API ===
+2.9.1+cu128
+(f: Union[torch.nn.modules.module.Module, torch.export.exported_program.ExportedProgram], *args, output_type: Union[str, torch_mlir.compiler_utils.OutputType] = <OutputType.RAW: 'raw'>, fx_importer: Optional[torch_mlir.extras.fx_importer.FxImporter] = None, dynamic_shapes: Union[Dict[str, Any], Tuple[Any], NoneType] = None, strict: bool = False, experimental_support_mutation: bool = False, import_symbolic_shape_expressions: bool = False, hooks: Optional[torch_mlir.extras.fx_importer.FxImporterHooks] = None, decomposition_table: Optional[Dict[torch._ops.OperatorBase, Callable]] = None, func_name: str = 'main', enable_graph_printing: bool = False, verbose: bool = False, enable_ir_printing: bool = False, backend_legal_ops: Optional[list[str]] = None, allow_non_finites: bool = True, **kwargs)
+(verbose, output_type, module, backend_options=None)
+=== RUNNING EXPERIMENT ===
+
+=== 33 FEATURE TESTS ===
+
+=== 01_named_function ===
+PASS STABLEHLO
+
+=== 02_parameters ===
+PASS STABLEHLO
+
+=== 03_function_calls ===
+PASS STABLEHLO
+
+=== 04_anonymous_function ===
+PASS STABLEHLO
+
+=== 05_higher_order ===
+PASS STABLEHLO
+
+=== 06_closures ===
+PASS STABLEHLO
+
+=== 07_partial_application ===
+PASS STABLEHLO
+
+=== 08_let_bindings ===
+PASS STABLEHLO
+
+=== 09_numeric_literals ===
+PASS STABLEHLO
+
+=== 10_arithmetic ===
+PASS STABLEHLO
+
+=== 11_boolean_operations ===
+PASS STABLEHLO
+
+=== 12_comparisons ===
+PASS STABLEHLO
+
+=== 13_conditionals ===
+PASS STABLEHLO
+
+=== 14_nested_expressions ===
+PASS STABLEHLO
+
+=== 15_tuples ===
+PASS STABLEHLO
+
+=== 16_pattern_matching ===
+PASS STABLEHLO
+
+=== 17_composition ===
+PASS STABLEHLO
+
+=== 18_type_annotations ===
+PASS STABLEHLO
+
+=== 19_tensor_operations ===
+PASS STABLEHLO
+
+=== 20_chained_operations ===
+PASS STABLEHLO
+
+=== 21_variable_references ===
+PASS STABLEHLO
+
+=== 22_return_values ===
+PASS STABLEHLO
+
+=== 23_constants ===
+PASS STABLEHLO
+
+=== 24_ordinary_recursion ===
+PASS STABLEHLO
+
+=== 25_tail_recursion ===
+PASS STABLEHLO
+
+=== 26_trampoline ===
+PASS STABLEHLO
+
+=== 27_for_loop ===
+PASS STABLEHLO
+
+=== 28_while_loop ===
+PASS STABLEHLO
+
+=== 29_broadcasting ===
+PASS STABLEHLO
+
+=== 30_reductions ===
+PASS STABLEHLO
+
+=== 31_elementwise_selection ===
+PASS STABLEHLO
+
+=== 32_tensor_boolean_operations ===
+PASS STABLEHLO
+
+=== 33_combined_ml_computation ===
+PASS STABLEHLO
+
+=== FINAL SUMMARY ===
+PASS    01_named_function                   STABLEHLO
+PASS    02_parameters                       STABLEHLO
+PASS    03_function_calls                   STABLEHLO
+PASS    04_anonymous_function               STABLEHLO
+PASS    05_higher_order                     STABLEHLO
+PASS    06_closures                         STABLEHLO
+PASS    07_partial_application              STABLEHLO
+PASS    08_let_bindings                     STABLEHLO
+PASS    09_numeric_literals                 STABLEHLO
+PASS    10_arithmetic                       STABLEHLO
+PASS    11_boolean_operations               STABLEHLO
+PASS    12_comparisons                      STABLEHLO
+PASS    13_conditionals                     STABLEHLO
+PASS    14_nested_expressions               STABLEHLO
+PASS    15_tuples                           STABLEHLO
+PASS    16_pattern_matching                 STABLEHLO
+PASS    17_composition                      STABLEHLO
+PASS    18_type_annotations                 STABLEHLO
+PASS    19_tensor_operations                STABLEHLO
+PASS    20_chained_operations               STABLEHLO
+PASS    21_variable_references              STABLEHLO
+PASS    22_return_values                    STABLEHLO
+PASS    23_constants                        STABLEHLO
+PASS    24_ordinary_recursion               STABLEHLO
+PASS    25_tail_recursion                   STABLEHLO
+PASS    26_trampoline                       STABLEHLO
+PASS    27_for_loop                         STABLEHLO
+PASS    28_while_loop                       STABLEHLO
+PASS    29_broadcasting                     STABLEHLO
+PASS    30_reductions                       STABLEHLO
+PASS    31_elementwise_selection            STABLEHLO
+PASS    32_tensor_boolean_operations        STABLEHLO
+PASS    33_combined_ml_computation          STABLEHLO
+
+PASSED: 33/33
+
+Artifacts: /home/handel/handel_house/uml_handel/thesis/experiments/pytorch_to_stablehlo_features_20261211_193644/artifacts
+=== EXPERIMENT COMPLETE ===
+Directory: /home/handel/handel_house/uml_handel/thesis/experiments/pytorch_to_stablehlo_features_20261211_193644
+Summary: /home/handel/handel_house/uml_handel/thesis/experiments/pytorch_to_stablehlo_features_20261211_193644/summary.txt
+Diagnostics: /home/handel/handel_house/uml_handel/thesis/experiments/pytorch_to_stablehlo_features_20261211_193644/diagnostics.log
