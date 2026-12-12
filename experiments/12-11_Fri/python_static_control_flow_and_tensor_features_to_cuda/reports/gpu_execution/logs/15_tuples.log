@@ -1,0 +1,16 @@
+Exported functions: ['main', '__init']
+Entry: main
+Reflection: {'iree.abi.declaration': 'sync func @main(%input0: tensor<2x2xf32>, %input1: tensor<2x2xf32>) -> (%output0: tensor<2x2xf32>)'}
+Argument count: 2
+=== CASE 1 ===
+Expected: [[-3.  3.]
+ [ 8. 12.]]
+Actual:   [[-3.  3.]
+ [ 8. 12.]]
+PASS_CASE_1
+=== CASE 2 ===
+Expected: [[ 1.75  0.75]
+ [13.75 22.75]]
+Actual:   [[ 1.75  0.75]
+ [13.75 22.75]]
+PASS_CASE_2

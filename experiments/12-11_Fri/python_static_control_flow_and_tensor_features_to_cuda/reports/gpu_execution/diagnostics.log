@@ -1,0 +1,101 @@
+=== GPU STATUS ===
+Sat Dec 12 15:49:14 2026       
++-----------------------------------------------------------------------------------------+
+| NVIDIA-SMI 580.196.07             Driver Version: 580.196.07     CUDA Version: 13.0     |
++-----------------------------------------+------------------------+----------------------+
+| GPU  Name                 Persistence-M | Bus-Id          Disp.A | Volatile Uncorr. ECC |
+| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |
+|                                         |                        |               MIG M. |
+|=========================================+========================+======================|
+|   0  NVIDIA GeForce RTX 3070        Off |   00000000:01:00.0 Off |                  N/A |
+|  0%   30C    P8             11W /  220W |      33MiB /   8192MiB |      0%      Default |
+|                                         |                        |                  N/A |
++-----------------------------------------+------------------------+----------------------+
+
++-----------------------------------------------------------------------------------------+
+| Processes:                                                                              |
+|  GPU   GI   CI              PID   Type   Process name                        GPU Memory |
+|        ID   ID                                                               Usage      |
+|=========================================================================================|
+|    0   N/A  N/A            2369      G   /usr/lib/xorg/Xorg                        9MiB |
+|    0   N/A  N/A            2485      G   /usr/bin/gnome-shell                      4MiB |
++-----------------------------------------------------------------------------------------+
+=== VERIFY EXISTING BINARIES ===
+Binaries: 33
+=== CUDA PREFLIGHT ===
+cuda
+=== VALIDATE PYTHON ===
+=== GENERATE REFERENCE OUTPUTS ===
+PASS REFERENCE: 01_named_function
+PASS REFERENCE: 02_parameters
+PASS REFERENCE: 03_function_calls
+PASS REFERENCE: 04_anonymous_function
+PASS REFERENCE: 05_higher_order
+PASS REFERENCE: 06_closures
+PASS REFERENCE: 07_partial_application
+PASS REFERENCE: 08_let_bindings
+PASS REFERENCE: 09_numeric_literals
+PASS REFERENCE: 10_arithmetic
+PASS REFERENCE: 11_boolean_operations
+PASS REFERENCE: 12_comparisons
+PASS REFERENCE: 13_conditionals
+PASS REFERENCE: 14_nested_expressions
+PASS REFERENCE: 15_tuples
+PASS REFERENCE: 16_pattern_matching
+PASS REFERENCE: 17_composition
+PASS REFERENCE: 18_type_annotations
+PASS REFERENCE: 19_tensor_operations
+PASS REFERENCE: 20_chained_operations
+PASS REFERENCE: 21_variable_references
+PASS REFERENCE: 22_return_values
+PASS REFERENCE: 23_constants
+PASS REFERENCE: 24_ordinary_recursion
+PASS REFERENCE: 25_tail_recursion
+PASS REFERENCE: 26_trampoline
+PASS REFERENCE: 27_for_loop
+PASS REFERENCE: 28_while_loop
+PASS REFERENCE: 29_broadcasting
+PASS REFERENCE: 30_reductions
+PASS REFERENCE: 31_elementwise_selection
+PASS REFERENCE: 32_tensor_boolean_operations
+PASS REFERENCE: 33_combined_ml_computation
+=== EXECUTE EXISTING CUDA BINARIES ===
+PASS    01_named_function                   CUDA 2/2
+PASS    02_parameters                       CUDA 2/2
+PASS    03_function_calls                   CUDA 2/2
+PASS    04_anonymous_function               CUDA 2/2
+PASS    05_higher_order                     CUDA 2/2
+PASS    06_closures                         CUDA 2/2
+PASS    07_partial_application              CUDA 2/2
+PASS    08_let_bindings                     CUDA 2/2
+PASS    09_numeric_literals                 CUDA 2/2
+PASS    10_arithmetic                       CUDA 2/2
+PASS    11_boolean_operations               CUDA 2/2
+PASS    12_comparisons                      CUDA 2/2
+PASS    13_conditionals                     CUDA 2/2
+PASS    14_nested_expressions               CUDA 2/2
+PASS    15_tuples                           CUDA 2/2
+PASS    16_pattern_matching                 CUDA 2/2
+PASS    17_composition                      CUDA 2/2
+PASS    18_type_annotations                 CUDA 2/2
+PASS    19_tensor_operations                CUDA 2/2
+PASS    20_chained_operations               CUDA 2/2
+PASS    21_variable_references              CUDA 2/2
+PASS    22_return_values                    CUDA 2/2
+PASS    23_constants                        CUDA 2/2
+PASS    24_ordinary_recursion               CUDA 2/2
+PASS    25_tail_recursion                   CUDA 2/2
+PASS    26_trampoline                       CUDA 2/2
+PASS    27_for_loop                         CUDA 2/2
+PASS    28_while_loop                       CUDA 2/2
+PASS    29_broadcasting                     CUDA 2/2
+PASS    30_reductions                       CUDA 2/2
+PASS    31_elementwise_selection            CUDA 2/2
+PASS    32_tensor_boolean_operations        CUDA 2/2
+PASS    33_combined_ml_computation          CUDA 2/2
+
+=== FINAL SUMMARY ===
+GPU EXECUTION:    33/33
+FAILED:           0/33
+NUMERICAL CHECKS: 66/66
+Artifacts: /home/handel/handel_house/uml_handel/thesis/experiments/pytorch_to_stablehlo_features_20261211_193644/gpu_lowering_20261212_154044/execution_20261212_154914
