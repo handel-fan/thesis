@@ -1,78 +1,141 @@
+"""Compile and validate Python language features through StableHLO."""
+
 import sys
 import json
 import traceback
 import subprocess
+
 from pathlib import Path
+from typing import Final, Literal, NotRequired, TextIO, TypedDict, cast
 
 import torch
-
-from torch_mlir import fx
+from torch import Tensor
+from torch_mlir import fx, ir
 from torch_mlir.compiler_utils import (
     OutputType,
     lower_mlir_module,
 )
 
-from features import TESTS
+from features import (
+    TESTS,
+    UnaryOperation,
+    BinaryOperation,
+    FeatureResult,
+)
 
-ROOT = Path(__file__).resolve().parent
-ARTIFACTS = ROOT / "artifacts"
-REPORTS = ROOT / "reports"
+ROOT: Final[Path] = Path(__file__).resolve().parent
+ARTIFACTS: Final[Path] = ROOT / "artifacts"
+REPORTS: Final[Path] = ROOT / "reports"
+
+CompilationStage = Literal[
+    "PYTORCH_EXECUTION",
+    "PYTORCH_EXPORT",
+    "TORCH_BACKEND_IR",
+    "STABLEHLO",
+    "PROCESS_START",
+    "UNKNOWN",
+]
+
+TestOutcome = Literal[
+    "RUNNING",
+    "PASS",
+    "FAIL",
+    "TIMEOUT",
+]
+
+FeatureFunction = UnaryOperation | BinaryOperation
+TensorInputs = tuple[Tensor, Tensor]
+
+
+class TestResult(TypedDict):
+    """Describe the recorded result of a feature compilation test."""
+
+    name: str
+    stage: CompilationStage
+    result: TestOutcome
+    error: NotRequired[str | None]
+    exit_code: NotRequired[int]
+
 
 assert len(TESTS) == 33
-assert len({f.__name__ for f in TESTS}) == 33
+assert len({function.__name__ for function in TESTS}) == 33
 
 
 class Model(torch.nn.Module):
-    def __init__(self, function):
+    """Adapt a Python feature function for PyTorch export."""
+
+    def __init__(
+        self: "Model",
+        function: FeatureFunction,
+    ) -> None:
+        """Store the feature function to be executed and exported."""
         super().__init__()
-        self.function = function
+        self.function: FeatureFunction = function
 
-    def forward(self, x, y):
+    def forward(
+        self: "Model",
+        x: Tensor,
+        y: Tensor,
+    ) -> FeatureResult:
+        """Execute the feature function with its required arguments."""
         if self.function.__name__ == "named_function":
-            return self.function(x)
-        return self.function(x, y)
+            return cast(UnaryOperation, self.function)(x)
+
+        return cast(BinaryOperation, self.function)(x, y)
 
 
-def run_test(index):
-    function = TESTS[index]
-    name = f"{index + 1:02d}_{function.__name__}"
-    directory = ARTIFACTS / name
+def run_test(index: int) -> int:
+    """Execute and lower one feature, returning a process exit code."""
+
+    function: FeatureFunction = TESTS[index]
+    name: str = f"{index + 1:02d}_{function.__name__}"
+
+    directory: Path = ARTIFACTS / name
     directory.mkdir(parents=True, exist_ok=True)
 
-    status = directory / "status.json"
+    status: Path = directory / "status.json"
 
-    def record(stage, result, error=None):
-        status.write_text(json.dumps({
+    def record(
+        stage: CompilationStage,
+        result: TestOutcome,
+        error: str | None = None,
+    ) -> None:
+        """Persist and print the current compilation stage result."""
+
+        status_record: TestResult = {
             "name": name,
             "stage": stage,
             "result": result,
             "error": error,
-        }, indent=2))
+        }
+
+        status.write_text(json.dumps(status_record, indent=2))
 
         print(f"{stage}: {result}", flush=True)
 
-    x = torch.tensor([
+    x: Tensor = torch.tensor([
         [1.0, -2.0],
         [3.0, 4.0],
     ], dtype=torch.float32)
 
-    y = torch.tensor([
+    y: Tensor = torch.tensor([
         [2.0, 1.0],
         [-1.0, 2.0],
     ], dtype=torch.float32)
 
-    model = Model(function).eval()
-    inputs = (x, y)
-    alternate_inputs = (x + 1, y - 0.5)
+    model: Model = Model(function).eval()
 
-    stage = "PYTORCH_EXECUTION"
+    inputs: TensorInputs = (x, y)
+    alternate_inputs: TensorInputs = (x + 1, y - 0.5)
+
+    stage: CompilationStage = "PYTORCH_EXECUTION"
 
     try:
         record(stage, "RUNNING")
 
         with torch.no_grad():
-            expected = model(*inputs)
-            alternate_expected = model(*alternate_inputs)
+            expected: FeatureResult = model(*inputs)
+            alternate_expected: FeatureResult = model(*alternate_inputs)
 
         (directory / "expected.txt").write_text(
             repr(expected) + "\n" + repr(alternate_expected)
@@ -83,8 +146,10 @@ def run_test(index):
         stage = "PYTORCH_EXPORT"
         record(stage, "RUNNING")
 
-        exported = torch.export.export(
-            model, inputs, strict=False
+        exported: torch.export.ExportedProgram = torch.export.export(
+            model,
+            inputs,
+            strict=False,
         )
 
         (directory / "exported_graph.txt").write_text(
@@ -96,6 +161,7 @@ def run_test(index):
                 exported.module()(*inputs),
                 expected,
             )
+
             torch.testing.assert_close(
                 exported.module()(*alternate_inputs),
                 alternate_expected,
@@ -106,7 +172,7 @@ def run_test(index):
         stage = "TORCH_BACKEND_IR"
         record(stage, "RUNNING")
 
-        module = fx.export_and_import(
+        module: ir.Module = fx.export_and_import(
             exported,
             output_type="torch",
         )
@@ -129,17 +195,18 @@ def run_test(index):
         if not module.operation.verify():
             raise RuntimeError("MLIR verification failed")
 
-        text = str(module)
+        stablehlo_text: str = str(module)
 
-        (directory / "stablehlo.mlir").write_text(text)
+        (directory / "stablehlo.mlir").write_text(stablehlo_text)
 
-        print("StableHLO operation count:",
-              text.count("stablehlo."))
+        operation_count: int = stablehlo_text.count("stablehlo.")
+
+        print("StableHLO operation count:", operation_count)
 
         record(stage, "PASS")
 
     except Exception as error:
-        details = traceback.format_exc()
+        details: str = traceback.format_exc()
 
         (directory / "error.txt").write_text(details)
 
@@ -151,39 +218,56 @@ def run_test(index):
     return 0
 
 
-def run_all():
+def run_all() -> int:
+    """Run all feature tests in isolated subprocesses and report results."""
+
     REPORTS.mkdir(parents=True, exist_ok=True)
-    results = []
+
+    results: list[TestResult] = []
 
     print("\n=== 33 FEATURE TESTS ===")
 
+    index: int
+    function: FeatureFunction
+    result: TestResult
+
     for index, function in enumerate(TESTS):
-        name = f"{index + 1:02d}_{function.__name__}"
-        directory = ARTIFACTS / name
+        name: str = f"{index + 1:02d}_{function.__name__}"
+
+        directory: Path = ARTIFACTS / name
         directory.mkdir(parents=True, exist_ok=True)
 
         print(f"\n=== {name} ===", flush=True)
 
-        log = directory / "diagnostics.log"
-        status = directory / "status.json"
+        log: Path = directory / "diagnostics.log"
+        status: Path = directory / "status.json"
+
+        command: list[str] = [
+            sys.executable,
+            "-u",
+            __file__,
+            "--test",
+            str(index),
+        ]
 
         try:
+            handle: TextIO
+
             with log.open("w") as handle:
-                process = subprocess.run(
-                    [
-                        sys.executable,
-                        "-u",
-                        __file__,
-                        "--test",
-                        str(index),
-                    ],
-                    stdout=handle,
-                    stderr=subprocess.STDOUT,
-                    timeout=180,
+                process: subprocess.CompletedProcess[bytes] = (
+                    subprocess.run(
+                        command,
+                        stdout=handle,
+                        stderr=subprocess.STDOUT,
+                        timeout=180,
+                    )
                 )
 
             if status.exists():
-                result = json.loads(status.read_text())
+                result = cast(
+                    TestResult,
+                    json.loads(status.read_text()),
+                )
             else:
                 result = {
                     "name": name,
@@ -197,10 +281,15 @@ def run_all():
 
         except subprocess.TimeoutExpired:
             result = (
-                json.loads(status.read_text())
+                cast(TestResult, json.loads(status.read_text()))
                 if status.exists()
-                else {"name": name, "stage": "UNKNOWN"}
+                else {
+                    "name": name,
+                    "stage": "UNKNOWN",
+                    "result": "TIMEOUT",
+                }
             )
+
             result["result"] = "TIMEOUT"
 
         status.write_text(json.dumps(result, indent=2))
@@ -214,25 +303,25 @@ def run_all():
 
     print("\n=== FINAL SUMMARY ===")
 
-    lines = []
+    lines: list[str] = []
 
     for result in results:
-        line = (
-            "{:<7} {:<35} {}".format(
-                result["result"],
-                result["name"],
-                result["stage"],
-            )
+        line: str = "{:<7} {:<35} {}".format(
+            result["result"],
+            result["name"],
+            result["stage"],
         )
+
         lines.append(line)
         print(line)
 
-    passed = sum(
-        r["result"] == "PASS" and r["stage"] == "STABLEHLO"
-        for r in results
+    passed: int = sum(
+        result["result"] == "PASS"
+        and result["stage"] == "STABLEHLO"
+        for result in results
     )
 
-    summary = f"PASSED: {passed}/{len(TESTS)}"
+    summary: str = f"PASSED: {passed}/{len(TESTS)}"
 
     print("\n" + summary)
 
