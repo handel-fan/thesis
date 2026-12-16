@@ -9,20 +9,33 @@ private abbrev LetDecl :=
 
 -- Information associated with one tensor.
 private structure TensorInfo where
-  tensor : Lean.Expr
-  source : Lean.Expr
+  tensor : Lean.FVarId
+  source : Lean.FVarId
   rows : Lean.Expr
   cols : Lean.Expr
   dtype : Lean.Expr
 
 -- Look up a variable assignment.
 -- Example: _x.1 -> 2
-private def resolve
-    (assignments : List (Lean.Expr × Lean.Expr))
-    (argument : Lean.Expr) : Lean.Expr :=
-  match List.find? (fun (pair : Lean.Expr × Lean.Expr) => pair.1 == argument) assignments with
-  | some pair => pair.2
-  | none => argument
+private def lookupAssignedExpression
+    (assignments : List (Lean.FVarId × Lean.Expr))
+    (identifier : Lean.FVarId) : Option Lean.Expr :=
+  match List.find? (fun (pair : Lean.FVarId × Lean.Expr) => pair.1 == identifier) assignments with
+  | some pair => some pair.2
+  | none => none
+
+-- Recover the expression supplied as a metadata argument.
+private def readMetadataArgument
+    (assignments : List (Lean.FVarId × Lean.Expr))
+    (argument : Lean.Compiler.LCNF.Arg Lean.Compiler.LCNF.Purity.pure)
+    : Option Lean.Expr :=
+  match argument with
+  | Lean.Compiler.LCNF.Arg.fvar identifier =>
+    lookupAssignedExpression assignments identifier
+  | Lean.Compiler.LCNF.Arg.type expression _ =>
+    some expression
+  | Lean.Compiler.LCNF.Arg.erased =>
+    none
 
 -- Called by forM for each instruction.
 -- StateM maintains a list of assignments while traversing.
@@ -53,24 +66,29 @@ private def collectLetDecls
 -- Recover its dimensions and dtype from the assignments.
 private def findTensor
     (letDecls : List LetDecl)
-    (assignments : List (Lean.Expr × Lean.Expr))
-    (tensor : Lean.Expr) : Option TensorInfo :=
+    (assignments : List (Lean.FVarId × Lean.Expr))
+    (tensor : Lean.FVarId) : Option TensorInfo :=
 
   match List.find? (fun (letDecl : LetDecl) =>
-      Lean.Expr.fvar letDecl.fvarId == tensor) letDecls with
+      letDecl.fvarId == tensor) letDecls with
   | none => none
   | some letDecl =>
     match letDecl.value with
     | Lean.Compiler.LCNF.LetValue.const functionName _ arguments _ =>
       if functionName == `tensorTag then
         match (Array.toList arguments) with
-        | [rowArg, colArg, dtypeArg, tensorArg] =>
+        | [rowArg, colArg, dtypeArg, tensorArg] => do
+          let Lean.Compiler.LCNF.Arg.fvar source := tensorArg
+            | none
+          let rows ← readMetadataArgument assignments rowArg
+          let cols ← readMetadataArgument assignments colArg
+          let dtype ← readMetadataArgument assignments dtypeArg
           some {
             tensor := tensor
-            source := (Lean.Compiler.LCNF.Arg.toExpr tensorArg)
-            rows := resolve assignments (Lean.Compiler.LCNF.Arg.toExpr rowArg)
-            cols := resolve assignments (Lean.Compiler.LCNF.Arg.toExpr colArg)
-            dtype := resolve assignments (Lean.Compiler.LCNF.Arg.toExpr dtypeArg)
+            source := source
+            rows := rows
+            cols := cols
+            dtype := dtype
           }
         | _ => none
       else
@@ -133,20 +151,21 @@ private def emitPython (left right : String) (leftSpec rightSpec resultSpec : Le
   Lean.logInfo "[POC] Python source and tensor metadata emitted"
 
 -- THIS IS A CALLBACK. 
--- Also, CompilerM is a monad
+-- Also, CompilerM is a monad. Unit returns nothing
 private def inspectCode
     (code : Lean.Compiler.LCNF.Code Lean.Compiler.LCNF.Purity.pure)
     (params : Array (Lean.Compiler.LCNF.Param Lean.Compiler.LCNF.Purity.pure))
     : Lean.Compiler.LCNF.CompilerM Unit := do
   let letDecls := collectLetDecls code
+  -- Very simple. Take the letdecls, make a tuple of (ident, right_side_expr)
   let assignments := List.map (fun (letDecl : LetDecl) =>
-    (Lean.Expr.fvar letDecl.fvarId, Lean.Compiler.LCNF.LetValue.toExpr letDecl.value)) letDecls
+    (letDecl.fvarId, Lean.Compiler.LCNF.LetValue.toExpr letDecl.value)) letDecls
   let [leftParam, rightParam] := Array.toList params
     | throwError "Expected two parameters"
-  let leftSource := Lean.Expr.fvar leftParam.fvarId
-  let rightSource := Lean.Expr.fvar rightParam.fvarId
+  let leftSource := leftParam.fvarId
+  let rightSource := rightParam.fvarId
   let tags := List.filterMap (fun (letDecl : LetDecl) =>
-    findTensor letDecls assignments (Lean.Expr.fvar letDecl.fvarId)) letDecls
+    findTensor letDecls assignments letDecl.fvarId) letDecls
   let some leftTag := List.find? (fun (tag : TensorInfo) => tag.source == leftSource) tags
     | throwError "Missing left input tag"
   let some rightTag := List.find? (fun (tag : TensorInfo) => tag.source == rightSource) tags
@@ -158,16 +177,20 @@ private def inspectCode
     | Lean.Compiler.LCNF.LetValue.const functionName _ arguments _ =>
       if functionName == `matmul2x2 then
         let [left, right] := (Array.toList arguments) | throwError "Expected two matmul arguments"
-        let some leftInfo := findTensor letDecls assignments (Lean.Compiler.LCNF.Arg.toExpr left)
+        let Lean.Compiler.LCNF.Arg.fvar leftId := left
+          | throwError "Expected a variable as the left matmul operand"
+        let Lean.Compiler.LCNF.Arg.fvar rightId := right
+          | throwError "Expected a variable as the right matmul operand"
+        let some leftInfo := findTensor letDecls assignments leftId
           | throwError "Missing matmul left operand tag"
-        let some rightInfo := findTensor letDecls assignments (Lean.Compiler.LCNF.Arg.toExpr right)
+        let some rightInfo := findTensor letDecls assignments rightId
           | throwError "Missing matmul right operand tag"
-        let parameterName := fun (source : Lean.Expr) =>
+        let parameterName := fun (source : Lean.FVarId) =>
           if source == leftSource then some "left"
           else if source == rightSource then some "right" else none
         let some leftName := parameterName leftInfo.source | throwError "Unsupported left operand"
         let some rightName := parameterName rightInfo.source | throwError "Unsupported right operand"
-        let product := Lean.Expr.fvar letDecl.fvarId
+        let product := letDecl.fvarId
         let some resultTag := List.find? (fun (tag : TensorInfo) => tag.source == product) tags
           | throwError "Missing matmul result tag"
         let some resultSpec := tensorSpec resultTag | throwError "Unsupported result tensor tag"
