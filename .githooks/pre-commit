@@ -1,0 +1,11 @@
+#!/bin/sh
+set -eu
+branch=$(git symbolic-ref --short HEAD)
+remote=$(git config --get "branch.$branch.remote")
+upstream=$(git rev-parse --abbrev-ref --symbolic-full-name "@{upstream}")
+echo "Checking upstream synchronization..."
+git fetch "$remote" || { echo "Commit blocked: fetch failed."; exit 1; }
+git merge-base --is-ancestor "$upstream" HEAD || {
+    echo "Commit blocked: local branch is behind or has diverged."
+    exit 1
+}
